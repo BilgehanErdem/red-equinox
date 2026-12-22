@@ -259,7 +259,7 @@ export class Game {
   deathblow() {
     const b = this.b, p = this.p, fin = b.pips === 1; this.ui.prompt(false); this.slow = 0; this.shot = null; const kill = () => { b.pips--; b.hp = 0; b.ar = 0; this.ui.pipFlash(); };
     let sum = 0; const id = this.draw(), once = (fn) => (n) => { sum += n; if (sum > 0.98 && !b.done) { b.done = true; fn(); } }; b.done = false;
-    if (!fin) { const cut = once(kill); return this.film(id, cut, () => { cut(1); b.f.pos.y = 0; p.flasks++; this.endCine(); this.enrage(); }); }
+    if (!fin) { const cut = once(kill); return this.film(id, cut, () => { cut(1); b.f.pos.y = 0; p.flasks++; const up = Math.round((p.hpMax - p.hp) / 2); p.hp += up; this.endCine(); this.enrage(); this.ui.seal(b.pips, up); }); }
     const last = [[0.4, () => p.f.play(CLIPS.noto())], [1.3, () => { this.audio.play('bell', 1); }], [1.4, () => { this.cine.dis = true; }], [5.0, () => { b.gone = true; b.f.show(false); this.cine = null; this.win(); }]], strip = () => { for (const k of [0, 1, 2]) b.f.strip(k); };
     const end = once(() => { b.dead = true; kill(); strip(); b.f.play(CLIPS.dead()); this.audio.win(); });
     this.film(id, end, () => { end(1);

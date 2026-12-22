@@ -58,6 +58,7 @@ const tch = coarse, HINTS = [
 const ui = {
   bars: (v) => { show('hud', v); if (v) { chipB = chipP = 1; $('bname').textContent = game.bd.name; } }, card: (d) => { show('card', d); if (d) { $('ck').textContent = d.kanji; $('cn').textContent = d.name; $('cl').textContent = d.line; } },
   cine: (v) => { if (v !== ui.cv) { ui.cv = v; document.body.classList.toggle('cine', v); } },
+  seal: (n, up) => { $('sb').textContent = n > 1 ? 'First seal broken' : 'Second seal broken'; $('sl').textContent = `${n > 1 ? 'Two seals remain' : 'One seal remains'}. +1 draught${up ? `, +${up} health` : ''}.`; const e = $('seal'); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); },
   prompt: (v) => show('prompt', v), word: (t) => { const w = $('word'); w.textContent = t; w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); }, vowFull: () => ui.word('The Vow is full'),
   vow: (m) => { $('vk').textContent = [...m.vow === 'The Crossing' ? '渡' : m.kanji][0]; $('vn').textContent = m.vow; const v = $('vname'); v.classList.remove('go'); void v.offsetWidth; v.classList.add('go'); },
   danger: (p, crush) => { const s = p.project(game.camera), d = $('danger'); d.textContent = crush ? '砕' : '危'; d.classList.toggle('cr', !!crush); d.style.left = clamp(s.x * 50 + 50, 8, 92) + '%'; d.style.top = clamp(-s.y * 50 + 50, 14, 80) + '%'; d.classList.remove('go'); void d.offsetWidth; d.classList.add('go'); }, pipFlash: () => {},
