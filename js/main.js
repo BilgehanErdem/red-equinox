@@ -126,4 +126,6 @@ document.querySelectorAll('#ml button').forEach((b) => (b.onclick = () => pickMa
 $('again').onclick = () => { show('dead', false); game.audio.muffle(false); duel(game.stage); }; $('resume').onclick = () => pause(false); $('retry').onclick = () => { show('pause', false); paused = false; duel(game.stage); }; $('quit').onclick = toTitle; $('quit2').onclick = toTitle; $('opts').onclick = () => { show('help', !$('help').classList.contains('on')); };
 for (const [id, fn] of [['vol', (v) => game?.audio.setVol(v / 100)], ['shake', (v) => game && (game.shakeK = v / 100)]]) { $(id).value = opt[id]; $(id).oninput = (e) => { opt[id] = +e.target.value; fn(opt[id]); store.set('opt', opt); }; }
 $('q').value = opt.q; $('q').onchange = (e) => { opt.q = e.target.value; store.set('opt', opt); rung = coarse ? 4 : 0; settled = false; before = 0; applyQ(); };
+// the way back to the family games page, shown only to players who came from there
+$('back').hidden = !(new URLSearchParams(location.search).get('from') === 'games' || /^https:\/\/(www\.)?bilgehanerdem\.com\//.test(document.referrer));
 boot().catch((e) => { console.error(e); $('lt').textContent = 'This game needs WebGL 2. Try a current Chrome, Edge, Firefox or Safari with hardware acceleration on.'; });

@@ -16,6 +16,8 @@ kbd{font:700 13px/1 inherit;font-family:inherit;padding:2px 6px;border:1px solid
 h1{font-size:clamp(46px,8.4vw,104px);letter-spacing:-.02em;white-space:nowrap;margin-left:-.04em}
 .tm p{max-width:42ch;font-size:17px}.tm .sm{font-size:14px;margin-top:-8px}
 .tk{position:absolute;right:max(5vw,18px);top:7vh;writing-mode:vertical-rl;font:800 clamp(44px,9vh,92px)/1 var(--mincho);letter-spacing:.12em;color:#fff1e6;text-shadow:0 0 30px #8a1510}
+#ver{position:absolute;left:8px;bottom:5px;font-size:11px;line-height:1;color:var(--ink);opacity:.6;pointer-events:none;text-shadow:0 1px 3px #000}
+#back{position:absolute;left:max(6vw,20px);top:18px;padding:12px 14px;font-size:14px;line-height:1;color:var(--ink);text-decoration:none;border:1px solid #f6ece266;border-radius:2px;background:#1a0c0e99}#back[hidden]{display:none}@media(max-height:480px){#back{top:6px;padding:9px 12px}}#back:hover{background:#4a1412}
 #diff{display:flex}#diff button{flex:1;padding:8px 6px;border-radius:0;margin-left:-1px}#diff button[aria-pressed=true]{background:var(--ink);color:#2a0c0c;border-color:var(--ink);font-weight:700;text-shadow:none}
 #help{position:absolute;right:max(5vw,16px);bottom:max(9vh,24px);width:min(400px,calc(100% - 32px));padding:20px 22px;background:#1a0c0ef2;display:none}#help.on{display:block}
 table{width:100%;border-collapse:collapse;margin-bottom:12px;font-size:15px}th{text-align:left;font-weight:500;color:var(--dim);padding:5px 10px 5px 0}td{text-align:right;padding:5px 0}
