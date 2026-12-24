@@ -172,9 +172,15 @@ export class Game {
     else if (p.state === 'hurt' || p.state === 'pbreak') { p.st += dt; const v = Math.max(0, 1 - p.st / 0.3) * (p.kb || 0); f.pos.x -= Math.sin(p.ky) * v * dt; f.pos.z -= Math.cos(p.ky) * v * dt; if (p.st > (p.state === 'hurt' ? 0.4 : 1.1)) { p.state = 'free'; f.stop(0.2); } }
   }
   gainVow(n) { const p = this.p; if (this.mk('bare')) n *= 1.25; n *= 0.6 * (1 + this.st('vow')); if (p.vow < 100 && p.vow + n >= 100) { this.audio.play('glint'); this.ui.vowFull(); } p.vow = Math.min(100, p.vow + n); }
+  /* Wardens learn. Two heavies in a row land; the next is read, until strikes, a parry or a dodge break the rhythm.
+     A heavy into an opening the player earned (b.open) always lands and is not counted. */
+  readHeavy() {
+    const b = this.b; b.rdT = 0; if (b.state === 'broken') return false; if (b.state === 'stun' && b.open) { b.open = false; return false; }
+    if ((b.rd || 0) >= 2) return true; b.rd = (b.rd || 0) + 1; return false;
+  }
   playerHit(h) {
     const p = this.p, b = this.b; if (this.mk('tengu') && p.mv === this.pm.light[3]) { this.fx.crescent(p.f.world('piv').setY(1), p.f.yaw, 15, { mine: 1, c: [1.8, 2.3, 3], s: 1.4, life: 0.9 }).my = 20; this.audio.play('slash'); }
-    if (p.mv === this.pm.cleave) { this.fx.dust(p.f.world('tip'), 10, 1.2); if (this.mk('oni', 3) && p.ck >= 1) { const t = p.f.world('tip'); this.fx.ring(t, { max: 8, sp: 13 }); this.world.wave(t.x, t.z, 1.2); this.audio.play('boom', 0.9); this.quake(0.8); if (this.dist() > h.reach && this.dist() < 8) { this.hurtBoss(30 * this.power(), { heavy: 1 }); this.addPost(12); } } }
+    if (p.mv === this.pm.cleave) { this.fx.dust(p.f.world('tip'), 10, 1.2); if (this.mk('oni', 3) && p.ck >= 1) { const t = p.f.world('tip'); this.fx.ring(t, { max: 8, sp: 13 }); this.world.wave(t.x, t.z, 1.2); this.audio.play('boom', 0.9); this.quake(0.8); if (this.dist() > h.reach && this.dist() < 8 && !this.readHeavy()) { this.hurtBoss(30 * this.power(), { heavy: 1 }); this.addPost(12); } } }
     if (this.dist() > h.reach + (b.f.scale - 1) * 0.9 || Math.abs(angDiff(p.f.yaw, this.dirTo(p.f, b.f))) > h.arc) return; if (b.gone || b.state === 'roar') return;
     const cl = p.mv === this.pm.cleave, rp = p.mv === this.pm.rip, heavy = cl || rp || p.mv === this.pm.heavy; let dmg = (cl ? lerp(38, 66, p.ck) : rp ? 50 : heavy ? 34 : [12, 12, 13, 20][this.pm.light.indexOf(p.mv)]) * this.power() * (heavy && this.mk('oni', 2) ? 1.25 : 1) * (p.mv === this.pm.light[3] ? 1 + this.st('ch4') : 1) * (b.state === 'broken' || b.state === 'stun' ? 1 + this.st('stg') : 1); if (p.amb > 0) { p.amb = 0; dmg *= 2; this.ui.word('Ambush'); }
     const pd = (cl ? lerp(20, 34, p.ck) : rp ? 24 : heavy ? 17 : 4.5) * (this.has('hollow') ? 1.3 : 1) * (heavy ? 1 + this.st('hst') : 1), at = b.f.world('piv').lerp(p.f.world('tip'), 0.35).setY(1.1 * b.f.scale + rnd(-0.15, 0.25)); this.stats.hits++;
@@ -182,10 +188,15 @@ export class Game {
       b.gc++; b.since = 0; b.f.play(CLIPS.deflect(b.gc % 2 ? 1 : -1)); b.state = 'gh'; b.st = 0; this.fx.clash(at, 0.7); this.audio.play('block'); this.hitstop(0.035); this.addPost(pd * 1.1); this.gainVow(2);
       if (b.gc >= 3) { b.gc = 0; this.fx.flare(at, 0.8); this.audio.play('clang', 0.8); this.hurtDir(p, 3.5); p.state = 'hurt'; p.st = 0.12; p.f.play(CLIPS.hurt(1)); this.start(b, b.counter); } return;
     }
+    if (heavy && !rp && this.readHeavy()) {
+      this.fx.clash(at, 1); this.fx.flare(at, 0.8); this.audio.play('clang', 0.8); this.hitstop(0.05); this.ui.word('Heavy read. Mix your blows.'); b.since = 0;
+      if (b.state !== 'atk') { b.f.spin = 0; this.start(b, b.counter); } this.hurtDir(p, 3.5); p.state = 'hurt'; p.st = 0; p.f.play(CLIPS.hurt(1)); return;
+    }
+    if (!heavy) b.rd = Math.max(0, (b.rd || 0) - 0.5);
     const k = b.state === 'broken' ? 1.3 : b.state === 'atk' ? 0.85 : 1; const plate = b.ar > 0 && !rp; this.hurtBoss(dmg * k, { arm: cl ? lerp(1.6, 2.6, p.ck) : heavy ? 1.6 : 1, pierce: rp, heavy }); if (heavy && this.mk('hannya', 2)) p.hp = Math.min(p.hpMax, p.hp + 6); if (p.mv === this.pm.light[3]) p.hp = Math.min(p.hpMax, p.hp + this.st('h4')); b.since = 0; b.f.hit(rnd(-1, 1), heavy ? 1.6 : 0.85); this.addPost(b.state === 'atk' ? pd * 0.6 : pd); this.gainVow(heavy ? 9 : 5); this.audio.play('hit', heavy ? 1.2 : 0.8); this.fx.petals(at, heavy ? 34 : 15, heavy ? 6 : 4, V(Math.sin(p.f.yaw), 0.2, Math.cos(p.f.yaw))); if (plate) { this.audio.play('block'); this.fx.shards(at, heavy ? 9 : 2, this.bd.plate); } this.fx.clash(at, plate ? 0.8 : 0.3, plate ? [9, 5, 2] : [8, 1, 0.5]); this.hitstop(heavy ? 0.11 : 0.05); this.quake(heavy ? 0.45 : 0.16);
     if (!heavy && b.state === 'free' && (b.mob = (b.mob || 0) + 1) >= 5) { b.mob = 0; this.fx.flare(at, 0.6); this.start(b, b.counter); } else if (heavy || b.state === 'broken') b.mob = 0; // he will not stand and be mobbed
-    if (b.state === 'free') b.cd = Math.min(b.cd, 0.35); if (heavy && b.state === 'free') { b.state = 'stun'; b.st = 0; b.sl = 0.55; b.f.play(CLIPS.hurt(-1)); } if (b.hp <= 0 && b.state !== 'broken') this.breakBoss();
-    if ((cl && p.ck >= 1) || rp) { if (b.state !== 'broken') { b.state = 'stun'; b.st = 0; b.sl = rp ? 0.8 : 1.15; b.f.spin = 0; b.f.play(CLIPS.stagger()); } this.impact(at, rp ? 'thrust' : 'cleave'); }
+    if (b.state === 'free') b.cd = Math.min(b.cd, 0.35); if (heavy && b.state === 'free') { b.open = false; b.state = 'stun'; b.st = 0; b.sl = 0.55; b.f.play(CLIPS.hurt(-1)); } if (b.hp <= 0 && b.state !== 'broken') this.breakBoss();
+    if ((cl && p.ck >= 1) || rp) { if (b.state !== 'broken') { if (rp) { b.open = true; b.rd = 0; } b.state = 'stun'; b.st = 0; b.sl = rp ? 0.8 : 1.15; b.f.spin = 0; b.f.play(CLIPS.stagger()); } this.impact(at, rp ? 'thrust' : 'cleave'); }
   }
   power() { const p = this.p; return (this.has('iron') ? 1.25 : 1) * (this.mk('bare', 3) && p.ar <= 0 ? 1.2 : 1) * (this.mk('hannya') ? 1 + 0.5 * (1 - clamp(p.hp / p.hpMax)) : 1) * (1 + (p.ar > 0 ? this.st('adm') : 0) + (p.hp < p.hpMax / 2 ? this.st('low') : 0) + (this.b.post > this.b.postMax / 2 ? this.st('hs') : 0)); }
   // Armour soaks half of every cut until it is broken off him, piece by piece.
@@ -195,7 +206,7 @@ export class Game {
   }
   armourBreak() {
     const b = this.b, k = Math.min(2, b.phaseN || 0), c = b.f.world('piv'); b.ar = 0; for (let i = 0; i <= k; i++) b.f.strip(i); const dir = V(Math.sin(this.p.f.yaw), 0.3, Math.cos(this.p.f.yaw)); this.fx.shards(k === 2 ? b.f.world('neck').add(V(0, 0.2, 0)) : c, 46, this.bd.plate, dir, b.f.scale); this.fx.clash(c, 1.8, [9, 5, 2]); this.fx.flare(c, 2.2, [1, 0.8, 0.5], 0.4); this.audio.play('shatter'); this.quake(0.7); this.post.ca = 1.1;
-    this.ui.word(k === 2 ? 'The mask falls' : 'Armour shattered'); if (this.cine) return; this.slow = 0.6; if (b.state !== 'broken') { b.state = 'stun'; b.st = 0; b.sl = 1.5; b.f.spin = 0; b.f.play(CLIPS.stagger()); this.addPost(18); }
+    this.ui.word(k === 2 ? 'The mask falls' : 'Armour shattered'); if (this.cine) return; this.slow = 0.6; if (b.state !== 'broken') { b.open = true; b.state = 'stun'; b.st = 0; b.sl = 1.5; b.f.spin = 0; b.f.play(CLIPS.stagger()); this.addPost(18); }
   }
   /* A heavy blow lands: time all but stops and the camera cuts in beside the steel. */
   impact(at, kind) {
@@ -245,7 +256,7 @@ export class Game {
   endCine() { this.cine = null; this.ink = 0; this.p.state = 'free'; this.p.f.stop(0.3); this.p.inv = 0.6; this.camYaw = this.dirTo(this.p.f, this.b.f); this.ui.bars(true); }
   art() { // each mask swears a different Vow; all of them land about the same weight
     const b = this.b, p = this.p, hannya = (this.mk('hannya', 3) ? 1.35 : 1) * (1 + this.st('vd')), total = 120 * this.power() * hannya, hit = (k) => { this.hurtBoss(total * k, { soak: 0.7, arm: 1.1 }); this.quake(0.4); }; p.vow = 0; b.f.spin = 0; b.f.stop(0.1); b.state = 'cine'; b.mv = null; this.shot = null;
-    const done = () => { this.endCine(); b.state = 'stun'; b.st = 0; b.sl = 1.0; b.f.pos.y = 0; if (b.hp <= 0) this.breakBoss(); else this.addPost(38 * (this.has('hollow') ? 1.3 : 1)); }; this.film(this.draw(), hit, done);
+    const done = () => { this.endCine(); b.open = true; b.state = 'stun'; b.st = 0; b.sl = 1.0; b.f.pos.y = 0; if (b.hp <= 0) this.breakBoss(); else this.addPost(38 * (this.has('hollow') ? 1.3 : 1)); }; this.film(this.draw(), hit, done);
   }
   draw() { // no Vow repeats until all seven have been seen; a duel opens with The Crossing, then the one your mask favours
     if (!this.deck?.length) { const own = this.dealt ? null : maskOf(this.mask).film || this.mask, rest = FILMS.filter((f) => f !== 'bare' && f !== own); for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; } this.deck = this.dealt ? [...rest, 'bare'] : ['bare', ...(own && own !== 'bare' ? [own] : []), ...rest]; if (this.deck[0] === this.lastFilm) this.deck.push(this.deck.shift()); }
@@ -267,7 +278,7 @@ export class Game {
     });
   }
   enrage() {
-    const b = this.b, p = this.p; b.phaseN = (b.phaseN || 0) + 1; b.hp = b.hpMax; b.ar = b.arMax; for (let i = 0; i < b.phaseN; i++) b.f.strip(i); b.post = 0; b.state = 'roar'; b.st = 0; b.fire = this.stage !== 1 || true; b.f.play(CLIPS.roar()); b.f.steel.emissive.set(this.stage === 1 ? '#2a6cff' : '#ff3208'); b.f.steel.emissiveIntensity = this.stage === 1 ? 1.4 : 1.8; if (this.stage === 1) b.f.steel.emissive.set('#ff1f3a'); b.f.glow.emissiveIntensity = 16; this.world.rageT = Math.min(1, b.phaseN * 0.55);
+    const b = this.b, p = this.p; b.phaseN = (b.phaseN || 0) + 1; b.rd = 0; b.hp = b.hpMax; b.ar = b.arMax; for (let i = 0; i < b.phaseN; i++) b.f.strip(i); b.post = 0; b.state = 'roar'; b.st = 0; b.fire = this.stage !== 1 || true; b.f.play(CLIPS.roar()); b.f.steel.emissive.set(this.stage === 1 ? '#2a6cff' : '#ff3208'); b.f.steel.emissiveIntensity = this.stage === 1 ? 1.4 : 1.8; if (this.stage === 1) b.f.steel.emissive.set('#ff1f3a'); b.f.glow.emissiveIntensity = 16; this.world.rageT = Math.min(1, b.phaseN * 0.55);
     this.after(0.55, () => { this.audio.rage(); this.audio.play('roar'); this.audio.play('boom', 1); this.quake(1); this.world.wave(b.f.pos.x, b.f.pos.z, 1.3); this.fx.ring(b.f.pos, { max: 12, sp: 14 }); this.fx.dust(b.f.pos, 22, 1.7); this.post.blur = 1; if (this.stage === 1) this.world.bolt(); if (this.dist() < 6) { p.state = 'hurt'; p.st = 0; this.hurtDir(p, 13); p.f.play(CLIPS.hurt(1)); } });
   }
 
@@ -276,7 +287,7 @@ export class Game {
     const b = this.b, p = this.p, f = b.f, d = this.bd; if (b.gone) return; b.since += dt; const dist = this.dist(), yaw = this.dirTo(f, p.f), ph = 1 + (b.phaseN || 0); if (b.since > 1.6 && b.state !== 'broken') b.post = Math.max(0, b.post - dt * (3 + 13 * (b.hp / b.hpMax)));
     if (b.fire && Math.random() < dt * 26) this.fx.sp.add(f.world('mid').lerp(f.world('tip'), rnd()), V(rnd(-0.5, 0.5), rnd(0.4, 1.6), rnd(-0.5, 0.5)), 0.011, 0.6, [7, 1.5, 0.4], -1.5, 1);
     const S = b.state; if (S === 'free') {
-      b.cd -= dt; b.gcT = (b.gcT || 0) + dt; if (b.gcT > 2) { b.gc = 0; b.gcT = 0; } f.yaw += clamp(angDiff(f.yaw, yaw), -dt * 7, dt * 7); const want = 3.1 + (f.scale - 1) * 2; b.sw = (b.sw || 0) - dt; if (b.sw < 0) { b.sw = rnd(0.8, 2); b.sd = pick([-1, 1, 1, -1, 0]); }
+      b.cd -= dt; if ((b.rdT = (b.rdT || 0) + dt) > 6) b.rd = 0; if (p.state === 'charge' && p.st > 0.25 && dist < 5) b.cd = Math.min(b.cd, 0.1); b.gcT = (b.gcT || 0) + dt; if (b.gcT > 2) { b.gc = 0; b.gcT = 0; } f.yaw += clamp(angDiff(f.yaw, yaw), -dt * 7, dt * 7); const want = 3.1 + (f.scale - 1) * 2; b.sw = (b.sw || 0) - dt; if (b.sw < 0) { b.sw = rnd(0.8, 2); b.sd = pick([-1, 1, 1, -1, 0]); }
       let fw = 0, rt = b.sd * 0.55; if (dist > want + 3.5) { fw = 1.7; rt *= 0.4; } else if (dist > want + 0.7) fw = 0.8; else if (dist < want - 0.9) fw = -0.7; const sp = d.speed * (ph > 1 ? 1.12 : 1), sx = Math.sin(yaw), cz = Math.cos(yaw), vx = (sx * fw - cz * rt) * sp, vz = (cz * fw + sx * rt) * sp; f.vel.x = damp(f.vel.x, vx, 6, dt); f.vel.z = damp(f.vel.z, vz, 6, dt); f.pos.x += f.vel.x * dt; f.pos.z += f.vel.z * dt;
       if (b.cd <= 0 && p.state !== 'dead') { const M = b.moves.filter((m) => m.phase <= ph && (this.stats.t > 14 || !m.hits[0].crush) && dist >= m.range[0] && dist <= m.range[1] && m.id !== b.last); if (M.length) { const punish = p.state === 'heal' && dist > 3; let r = rnd(M.reduce((s, m) => s + m.w * (punish && m.segs[0]?.d > 3 ? 4 : 1), 0)), mv = M[0]; for (const m of M) { r -= m.w * (punish && m.segs[0]?.d > 3 ? 4 : 1); if (r <= 0) { mv = m; break; } } b.last = mv.id; b.gc = 0; this.start(b, mv); } else b.cd = 0.15; if (!M.length) b.last = ''; }
     } else if (S === 'atk') {
@@ -295,7 +306,7 @@ export class Game {
     if (h.ring) { this.fx.ring(tip, { dmg: 13, max: 9 }); this.world.wave(tip.x, tip.z, 1.2); this.fx.dust(tip, 18, 1.5); this.audio.play('boom', 0.9); this.quake(0.8); this.fx.clash(tip.setY(0.2), 1.3); }
     if (h.wave) { const n = Math.abs(h.wave), from = f.world('piv').setY(1), c = [6.5, 1.1, 0.5]; for (let i = 0; i < n; i++) this.fx.crescent(from, f.yaw + (n > 1 ? (i - (n - 1) / 2) * 0.42 : 0), 12, { s: 1.25 * S, roll: h.wave > 0 ? 0.6 : -0.6, dmg: h.dmg, post: h.post, c }); this.audio.play('slash'); }
     const d = this.dist(); if (d > h.reach || Math.abs(angDiff(f.yaw, this.dirTo(f, p.f))) > h.arc) return; const r = this.strikePlayer(h, b);
-    if (r === 'parry') { b.f.hit(rnd(-1, 1), 0.7); this.addPost(h.post * (1 + this.st('pst')) * (h.crush ? 1.1 : 0.92) * (this.has('hollow') ? 1.3 : 1)); if (h.crush) this.hurtBoss(24, { arm: 3 }); if (b.state === 'atk' && h.last) { b.state = 'stun'; b.st = 0; b.sl = h.crush ? 2.1 : 0.85; b.f.spin = 0; b.f.play(CLIPS.stagger()); } }
+    if (r === 'parry' || r === 'dodge') b.rd = 0; if (r === 'parry') { b.f.hit(rnd(-1, 1), 0.7); this.addPost(h.post * (1 + this.st('pst')) * (h.crush ? 1.1 : 0.92) * (this.has('hollow') ? 1.3 : 1)); if (h.crush) this.hurtBoss(24, { arm: 3 }); if (b.state === 'atk' && h.last) { b.open = true; b.state = 'stun'; b.st = 0; b.sl = h.crush ? 2.1 : 0.85; b.f.spin = 0; b.f.play(CLIPS.stagger()); } }
   }
   hazards() {
     const p = this.p.f.pos, bp = this.b.f.pos; for (const w of this.fx.waves) if (w.mine && !w.done && Math.hypot(w.p.x - bp.x, w.p.z - bp.z) < 1.15) { w.done = true; w.l = 0.08; const c = this.b.f.world('piv'); this.fx.clash(c, 0.9, [5, 6, 8]); this.fx.petals(c, 14, 5); this.audio.play('hit', 0.9); this.b.f.hit(1, 0.8); this.hurtBoss((w.my || 18) * this.power()); this.addPost(5); if (this.b.hp <= 0 && this.b.state !== 'broken') this.breakBoss(); }
