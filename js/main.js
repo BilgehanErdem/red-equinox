@@ -11,7 +11,7 @@ import { LOD } from './sculpt.js';
 
 const $ = (id) => document.getElementById(id), show = (id, v) => $(id).classList.toggle('on', !!v);
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('redeq.' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('redeq.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
-const opt = { vol: 80, shake: matchMedia('(prefers-reduced-motion: reduce)').matches ? 20 : 100, q: 'auto', diff: 1, ...store.get('opt', {}) };
+const opt = { vol: 80, shake: matchMedia('(prefers-reduced-motion: reduce)').matches ? 20 : 100, q: 'auto', fps: '0', diff: 1, ...store.get('opt', {}) };
 const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
 const coarse = matchMedia('(pointer: coarse)').matches; if (coarse) LOD.k = 0.62;
 
@@ -108,7 +108,15 @@ function autoQ(ms) {
   if (slowF > 60 && rung < LAD.length - 1) { before = avg; rung++; slowF = 0; frames = 0; setQ(...LAD[rung]); }
 }
 
-function frame(now) { requestAnimationFrame(frame); if (window.__test?.manual) return; const ms = now - last; last = now; if (ms < 200) autoQ(ms); tick(Math.min(0.045, Math.max(0.001, ms / 1000))); }
+/* ---------- frame rate readout: average over a second, and the slowest 1% of the last ten seconds ---------- */
+let fT = [], fSum = 0, fAt = 0; const fpsUrl = new URLSearchParams(location.search).get('fps') === '1';
+const fpsOn = () => { const v = opt.fps === '1'; $('fps').hidden = !v; fT = []; fSum = 0; };
+function meter(ms) {
+  if ($('fps').hidden || paused || ms <= 0 || ms > 2000) return; fT.push(ms); fSum += ms; while (fSum > 1e4 && fT.length > 1) fSum -= fT.shift(); if ((fAt += ms) < 500) return; fAt = 0;
+  let n = 0, s = 0; for (let i = fT.length - 1; i >= 0 && s < 1000; i--) { s += fT[i]; n++; } const w = [...fT].sort((a, b) => b - a).slice(0, Math.max(1, Math.ceil(fT.length / 100))), low = 1000 * w.length / w.reduce((a, b) => a + b, 0);
+  $('fps').textContent = `${Math.round(1000 * n / s)} fps, low ${Math.round(low)} · ${['Low', 'Medium', 'High'][q]} · ${cv.width}×${cv.height}`;
+}
+function frame(now) { requestAnimationFrame(frame); if (window.__test?.manual) return; const ms = now - last; last = now; meter(ms); if (ms < 200) autoQ(ms); tick(Math.min(0.045, Math.max(0.001, ms / 1000))); }
 function tick(dt) { readInput(); if (!paused) game.update(dt); post.render(scene, camera, world, game.t); }
 
 async function boot() {
@@ -127,6 +135,7 @@ document.querySelectorAll('#ml button').forEach((b) => (b.onclick = () => pickMa
 $('again').onclick = () => { show('dead', false); game.audio.muffle(false); duel(game.stage); }; $('resume').onclick = () => pause(false); $('retry').onclick = () => { show('pause', false); paused = false; duel(game.stage); }; $('quit').onclick = toTitle; $('quit2').onclick = toTitle; $('opts').onclick = () => { show('help', !$('help').classList.contains('on')); };
 for (const [id, fn] of [['vol', (v) => game?.audio.setVol(v / 100)], ['shake', (v) => game && (game.shakeK = v / 100)]]) { $(id).value = opt[id]; $(id).oninput = (e) => { opt[id] = +e.target.value; fn(opt[id]); store.set('opt', opt); }; }
 $('q').value = opt.q; $('q').onchange = (e) => { opt.q = e.target.value; store.set('opt', opt); rung = coarse ? 4 : 0; settled = false; before = 0; applyQ(); };
+if (fpsUrl) opt.fps = '1'; $('fr').value = opt.fps; $('fr').onchange = (e) => { opt.fps = e.target.value; store.set('opt', opt); fpsOn(); }; fpsOn();
 // the way back to the family games page, shown only to players who came from there
 $('back').hidden = !(new URLSearchParams(location.search).get('from') === 'games' || /^https:\/\/(www\.)?bilgehanerdem\.com\//.test(document.referrer));
 boot().catch((e) => { console.error(e); $('lt').textContent = 'This game needs WebGL 2. Try a current Chrome, Edge, Firefox or Safari with hardware acceleration on.'; });

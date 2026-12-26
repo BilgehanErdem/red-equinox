@@ -34,6 +34,7 @@ export const BOSSES = [
       combo([{ a: 'R', b: 'L', w: 0.6, s: 0.22, dash: 2, spin: 1, dmg: 15 }, { a: 'R', b: 'L', w: 0.42, s: 0.22, dash: 2, spin: 1, dmg: 15 }, { a: 'H', b: 'LO', w: 0.6, s: 0.16, dash: 3, jump: 1, heavy: 1, ring: 1, dmg: 20, post: 20 }], { id: 'undertow', reach: 3.7, range: [0, 6], wt: 4, phase: 3, rec: 0.9 }),
     ],
     counter: () => combo([{ a: 'LL', b: 'HR', w: 0.3, s: 0.18, dash: 1 }], { id: 'counter', reach: 3.6, rec: 0.4 }),
+    answer: () => combo([{ a: 'R', b: 'L', w: 0.44, s: 0.2, dash: 1, dmg: 13 }, { a: 'TB', b: 'TF', w: 0.46, s: 0.15, dash: 3.6, dmg: 16, post: 16, r: 0.2 }], { id: 'answer', reach: 3.7, rec: 0.6 }), answerName: 'The oar hooks you',
   },
   {
     look: 'shrike', name: 'Itsuka, the Shrike', kanji: '百舌', line: 'She pins what she loves to the thorns, so that it can never leave.', hp: 1100, post: 440, ar: 190, pips: 3, plate: ['#15131b', '#7d1a24', '#d9d2c4'], speed: 3.6, col: [0.9, 1.6, 2.6], guard: 0.55, cd: [0.3, 0.85],
@@ -49,6 +50,7 @@ export const BOSSES = [
       T([{ a: 'HR', b: 'LL', w: 0.45, s: 0.14, wave: 1 }, { a: 'HR', b: 'LL', side: 'L', w: 0.22, s: 0.14, wave: -1 }, { a: 'HR', b: 'LL', w: 0.22, s: 0.14, wave: 1 }, { a: 'R', b: 'L', side: 'B', w: 0.5, s: 0.16, wave: 3 }], { id: 'black wind', range: [4, 13], wt: 3.5, phase: 3, rec: 0.7 }),
     ]; },
     counter: () => combo([{ a: 'LL', b: 'HR', w: 0.24, s: 0.14, dash: 0.8 }, { a: 'LL', b: 'HR', side: 'L', w: 0.2, s: 0.14, dash: 0.8 }], { id: 'counter', twin: true, reach: 2.9, rec: 0.35 }),
+    answer: () => combo([{ a: 'HR', b: 'LL', w: 0.5, s: 0.15, dash: 1.4 }, { a: 'LL', b: 'HR', side: 'L', w: 0.26, s: 0.15, dash: 1, dmg: 14 }], { id: 'answer', twin: true, reach: 3, rec: 0.55 }), answerName: 'Behind you',
   },
   {
     look: 'bell', name: 'Goro, the Bell Warden', kanji: '鐘', line: 'When his bell rings the gate shuts. He is still holding the rope.', hp: 1850, post: 690, ar: 330, pips: 3, plate: ['#2a2628', '#7d1410', '#a98238'], speed: 2.3, col: [2.8, 0.8, 0.35], guard: 0.35, cd: [0.45, 1.05],
@@ -63,6 +65,7 @@ export const BOSSES = [
       combo([{ a: 'H', b: 'LO', w: 1.5, s: 0.18, dash: 5, heavy: 1, crush: 1, dmg: 44, post: 44, r: 0.45 }], { id: 'dead weight', reach: 4.4, range: [0.5, 7], wt: 2, rec: 1.2 }),
     ],
     counter: () => combo([{ a: 'L', b: 'R', w: 0.38, s: 0.2, dash: 1, dmg: 15 }], { id: 'counter', reach: 4.2, rec: 0.5 }),
+    answer: () => combo([{ a: 'H', b: 'LO', w: 0.62, s: 0.17, dash: 1.4, heavy: 1, ring: 1, dmg: 22, post: 22, r: 0.3 }], { id: 'answer', reach: 4.2, rec: 0.8 }), answerName: 'The bell answers',
   },
 ];
 
@@ -86,7 +89,7 @@ export class Game {
   spawn(i) {
     this.stage = i; this.world.setTheme(i); this.fx.clear(); this.timers = []; this.cine = null; this.ts = 1; this.slow = 0; this.stop = 0; this.ink = 0; this.desatT = 0; this.shot = null; this.world.rageT = 0; this.post.setInk();
     if (this.b) this.b.f.dispose(); const d = (this.bd = BOSSES[i]), dm = [0.8, 1, 1.12][this.diff];
-    this.b = { f: new Fighter(this.scene, d.look), hp: d.hp * dm, hpMax: d.hp * dm, post: 0, postMax: d.post * dm, pips: d.pips, state: 'free', st: 0, cd: 1.2, sd: 1, ar: d.ar * dm, arMax: d.ar * dm, moves: d.moves(), counter: d.counter(), gc: 0, last: '', since: 9 };
+    this.b = { f: new Fighter(this.scene, d.look), hp: d.hp * dm, hpMax: d.hp * dm, post: 0, postMax: d.post * dm, pips: d.pips, state: 'free', st: 0, cd: 1.2, sd: 1, ar: d.ar * dm, arMax: d.ar * dm, moves: d.moves(), counter: d.counter(), answer: d.answer(), gc: 0, last: '', since: 9 };
     this.b.f.pos.set(0, 0, 5.2); this.b.f.yaw = Math.PI; this.reset();
   }
   reset() {
@@ -178,6 +181,14 @@ export class Game {
     const b = this.b; b.rdT = 0; if (b.state === 'broken') return false; if (b.state === 'stun' && b.open) { b.open = false; return false; }
     if ((b.rd || 0) >= 2) return true; b.rd = (b.rd || 0) + 1; return false;
   }
+  /* Each warden answers spam in their own way, and drops whatever they were doing to do it. */
+  answerSpam() {
+    const b = this.b, p = this.p, f = b.f; f.spin = 0; b.mob = 0; b.gc = 0; b.open = false;
+    if (this.stage === 1) { // Itsuka is gone in a burst of petals, and then she is behind you
+      const y = this.dirTo(p.f, f), c = f.world('piv'); this.fx.petals(c, 40, 5); this.fx.dust(f.pos, 8, 0.8); f.pos.set(p.f.pos.x - Math.sin(y) * 2.5, f.pos.y, p.f.pos.z - Math.cos(y) * 2.5); f.yaw = this.dirTo(f, p.f); f.vel.set(0, 0, 0); this.audio.play('dash'); this.fx.petals(f.pos.clone().setY(1.2), 24, 3);
+    } else if (this.stage === 2) { this.audio.play('boom', 0.7); this.quake(0.6); this.fx.dust(f.pos, 14, 1.4); this.fx.flare(f.world('neck'), 1.4, [1, 0.6, 0.2], 0.5); }
+    this.start(b, b.answer);
+  }
   playerHit(h) {
     const p = this.p, b = this.b; if (this.mk('tengu') && p.mv === this.pm.light[3]) { this.fx.crescent(p.f.world('piv').setY(1), p.f.yaw, 15, { mine: 1, c: [1.8, 2.3, 3], s: 1.4, life: 0.9 }).my = 20; this.audio.play('slash'); }
     if (p.mv === this.pm.cleave) { this.fx.dust(p.f.world('tip'), 10, 1.2); if (this.mk('oni', 3) && p.ck >= 1) { const t = p.f.world('tip'); this.fx.ring(t, { max: 8, sp: 13 }); this.world.wave(t.x, t.z, 1.2); this.audio.play('boom', 0.9); this.quake(0.8); if (this.dist() > h.reach && this.dist() < 8 && !this.readHeavy()) { this.hurtBoss(30 * this.power(), { heavy: 1 }); this.addPost(12); } } }
@@ -189,12 +200,12 @@ export class Game {
       if (b.gc >= 3) { b.gc = 0; this.fx.flare(at, 0.8); this.audio.play('clang', 0.8); this.hurtDir(p, 3.5); p.state = 'hurt'; p.st = 0.12; p.f.play(CLIPS.hurt(1)); this.start(b, b.counter); } return;
     }
     if (heavy && !rp && this.readHeavy()) {
-      this.fx.clash(at, 1); this.fx.flare(at, 0.8); this.audio.play('clang', 0.8); this.hitstop(0.05); this.ui.word('Heavy read. Mix your blows.'); b.since = 0;
-      if (b.state !== 'atk') { b.f.spin = 0; this.start(b, b.counter); } this.hurtDir(p, 3.5); p.state = 'hurt'; p.st = 0; p.f.play(CLIPS.hurt(1)); return;
+      this.fx.clash(at, 1); this.fx.flare(at, 0.8); this.audio.play('clang', 0.8); this.hitstop(0.05); this.ui.word(b.told ? this.bd.answerName : 'Heavy read. Mix your blows.'); b.told = true; b.since = 0;
+      this.hurtDir(p, [-3.5, 1.5, 5][this.stage]); this.answerSpam(); p.state = 'hurt'; p.st = 0; p.f.play(CLIPS.hurt(1)); return;
     }
     if (!heavy) b.rd = Math.max(0, (b.rd || 0) - 0.5);
     const k = b.state === 'broken' ? 1.3 : b.state === 'atk' ? 0.85 : 1; const plate = b.ar > 0 && !rp; this.hurtBoss(dmg * k, { arm: cl ? lerp(1.6, 2.6, p.ck) : heavy ? 1.6 : 1, pierce: rp, heavy }); if (heavy && this.mk('hannya', 2)) p.hp = Math.min(p.hpMax, p.hp + 6); if (p.mv === this.pm.light[3]) p.hp = Math.min(p.hpMax, p.hp + this.st('h4')); b.since = 0; b.f.hit(rnd(-1, 1), heavy ? 1.6 : 0.85); this.addPost(b.state === 'atk' ? pd * 0.6 : pd); this.gainVow(heavy ? 9 : 5); this.audio.play('hit', heavy ? 1.2 : 0.8); this.fx.petals(at, heavy ? 34 : 15, heavy ? 6 : 4, V(Math.sin(p.f.yaw), 0.2, Math.cos(p.f.yaw))); if (plate) { this.audio.play('block'); this.fx.shards(at, heavy ? 9 : 2, this.bd.plate); } this.fx.clash(at, plate ? 0.8 : 0.3, plate ? [9, 5, 2] : [8, 1, 0.5]); this.hitstop(heavy ? 0.11 : 0.05); this.quake(heavy ? 0.45 : 0.16);
-    if (!heavy && b.state === 'free' && (b.mob = (b.mob || 0) + 1) >= 5) { b.mob = 0; this.fx.flare(at, 0.6); this.start(b, b.counter); } else if (heavy || b.state === 'broken') b.mob = 0; // he will not stand and be mobbed
+    if (!heavy && b.state === 'free' && (b.mob = (b.mob || 0) + 1) >= 5) { this.fx.flare(at, 0.6); this.answerSpam(); } else if (heavy || b.state === 'broken') b.mob = 0; // he will not stand and be mobbed
     if (b.state === 'free') b.cd = Math.min(b.cd, 0.35); if (heavy && b.state === 'free') { b.open = false; b.state = 'stun'; b.st = 0; b.sl = 0.55; b.f.play(CLIPS.hurt(-1)); } if (b.hp <= 0 && b.state !== 'broken') this.breakBoss();
     if ((cl && p.ck >= 1) || rp) { if (b.state !== 'broken') { if (rp) { b.open = true; b.rd = 0; } b.state = 'stun'; b.st = 0; b.sl = rp ? 0.8 : 1.15; b.f.spin = 0; b.f.play(CLIPS.stagger()); } this.impact(at, rp ? 'thrust' : 'cleave'); }
   }

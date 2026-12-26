@@ -32,6 +32,7 @@
 <div id="cue">Retribution <kbd>F</kbd></div>
 <div id="vname" aria-hidden="true"><b id="vk"></b><span id="vn"></span></div>
 <div id="word"></div>
+<div id="fps" hidden></div>
 <div id="seal" role="status"><b id="sb"></b><span id="sl"></span></div>
 <div id="danger" aria-hidden="true">危</div>
 <section id="card"><div id="ck"></div><div><h2 id="cn"></h2><p id="cl"></p></div></section>
@@ -40,7 +41,7 @@
 
 <section id="title" class="scr">
   <a id="back" href="https://bilgehanerdem.com/games/#red-equinox" hidden>← Games</a>
-  <span id="ver">v1.4.1</span>
+  <span id="ver">v1.5.0</span>
   <div class="tk" aria-hidden="true">彼岸花</div>
   <div class="tm">
     <h1>Red Equinox</h1>
@@ -51,7 +52,7 @@
   </div>
   <div id="help"><table>
     <tr><th>Move, run</th><td><kbd>WASD</kbd> <kbd>Shift</kbd></td></tr><tr><th>Strike</th><td>Left click or <kbd>J</kbd></td></tr><tr><th>Heavy spin</th><td>Tap <kbd>F</kbd> or middle click</td></tr><tr><th>Cleaver, smashes armour</th><td>Hold <kbd>F</kbd>, release</td></tr><tr><th>Retribution, after a parry</th><td><kbd>F</kbd></td></tr><tr><th>Parry, hold to block</th><td>Right click or <kbd>K</kbd></td></tr><tr><th>Dodge</th><td><kbd>Space</kbd></td></tr><tr><th>Swear a Vow, when full</th><td><kbd>Q</kbd></td></tr><tr><th>Drink</th><td><kbd>E</kbd></td></tr><tr><th>Pause and settings</th><td><kbd>Esc</kbd> or <kbd>P</kbd></td></tr></table>
-    <p class="sm">Each warden has three seals, the diamonds beside the name. Break all three to win. Two heavies in a row will land, but the third is read and countered: mix in strikes, parries and dodges. A red mark must be dodged. An amber mark is a crushing blow: dodge it, or parry it for a long opening. Gamepads work too: X strike, right trigger heavy, left bumper parry, A dodge, Y Vow, D-pad up to drink.</p></div>
+    <p class="sm">Each warden has three seals, the diamonds beside the name. Break all three to win. Two heavies in a row will land, but the third is read, and each warden answers it in their own way: mix in strikes, parries and dodges. A red mark must be dodged. An amber mark is a crushing blow: dodge it, or parry it for a long opening. Gamepads work too: X strike, right trigger heavy, left bumper parry, A dodge, Y Vow, D-pad up to drink.</p></div>
 </section>
 
 <section id="masks" class="scr"><div class="mw">
@@ -65,6 +66,7 @@
   <label for="vol">Volume<input id="vol" type="range" min="0" max="100"></label>
   <label for="shake">Camera shake<input id="shake" type="range" min="0" max="100"></label>
   <label for="q">Graphics<select id="q"><option value="auto">Automatic</option><option value="2">High</option><option value="1">Medium</option><option value="0">Low</option></select></label>
+  <label for="fr">Frame rate<select id="fr"><option value="0">Hidden</option><option value="1">Shown</option></select></label>
   <div class="acts"><button id="resume" class="pri">Resume</button><button id="retry">Restart duel</button><button id="quit">Leave</button></div></div></section>
 <section id="dead" class="scr mid"><div class="pan"><h2 class="big">The river takes you</h2><p>The lilies close over the place where you stood.</p><div class="acts"><button id="again" class="pri">Rise and try again</button><button id="mask2">Change mask</button><button id="quit2">Leave</button></div></div></section>
 <section id="won" class="scr mid"><div class="pan wide"><h2 class="big" id="wt"></h2><p id="wr"></p><dl id="ws"></dl><p id="wm"></p><p id="wp"></p><div id="boons"></div></div></section>
